@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mes Fiches de Lecture</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f5f5f5;
+        }
+
+        header {
+            background: #2d3748;
+            color: white;
+            padding: 1rem;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            transition: all 0.3s ease;
+        }
+
+        header.collapsed {
+            padding: 0.5rem 1rem;
+        }
+
+        header.collapsed .header-content {
+            display: none;
+        }
+
+        .header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .toggle-header {
+            background: transparent;
+            border: none;
+            color: white;
+            font-size: 1.5rem;
+            cursor: pointer;
+            padding: 0.25rem;
+            transition: transform 0.3s ease;
+        }
+
+        .toggle-header:hover {
+            opacity: 0.8;
+        }
+
+        header.collapsed .toggle-header {
+            transform: rotate(180deg);
+        }
+
+        h1 { font-size: 1.5rem; margin-bottom: 1rem; }
+
+        .search-box {
+            margin-bottom: 1rem;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 0.75rem;
+            border: none;
+            border-radius: 0.5rem;
+            font-size: 0.9rem;
+            background: #3d4758;
+            color: white;
+        }
+
+        .search-input::placeholder {
+            color: #a0aec0;
+        }
+
+        .search-input:focus {
+            outline: none;
+            background: #4a5568;
+        }
+
+        .controls, .filter-controls {
+            display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1rem;
+        }
+
+        .filter-controls {
+            padding-top: 0.5rem; border-top: 1px solid #4a5568;
+        }
+
+        .btn {
+            background: #4a5568; color: white;
+            border: none; padding: 0.5rem 1rem;
+            border-radius: 0.5rem; cursor: pointer;
+            font-size: 0.9rem; transition: background 0.2s;
+        }
+
+        .btn:hover { background: #5a6678; }
+        .btn.active { background: #4299e1; }
+
+        .btn-notion {
+            background: #3182ce;
+            color: white;
+            border: none;
+            padding: 0.25rem 0.6rem;
+            border-radius: 0.4rem;
+            font-size: 0.75rem;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+            margin-top: 0.4rem;
+        }
+        .btn-notion:hover {
+            background: #4299e1;
+        }
+
+        .btn-resume {
+            background: #6b7280;
+            color: white;
+            border: none;
+            padding: 0.25rem 0.6rem;
+            border-radius: 0.4rem;
+            font-size: 0.75rem;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+            margin-top: 0.4rem;
+            margin-left: 0.4rem;
+        }
+        .btn-resume:hover {
+            background: #9ca3af;
+        }
+
+        .status-bar {
+            margin-top: 1rem; padding: 0.75rem;
+            background: #3d4758; border-radius: 0.5rem;
+            font-size: 0.85rem; color: #cbd5e0;
+        }
+
+        main { padding: 1rem; max-width: 800px; margin: 0 auto; }
+
+        .book-list { display: grid; gap: 1rem; }
+
+        .book-card {
+            background: white; border-radius: 0.75rem;
+            overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            cursor: pointer; transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .book-card:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+        .book-header { display: flex; gap: 1rem; padding: 1rem; }
+
+        .book-cover {
+            width: 80px; height: 120px; object-fit: cover;
+            border-radius: 0.5rem; background: #e2e8f0; flex-shrink: 0;
+        }
+
+        .book-info { flex: 1; min-width: 0; }
+        .book-title { font-size: 1.1rem; font-weight: 600; color: #2d3748; margin-bottom: 0.5rem; }
+        .book-author { color: #4a5568; margin-bottom: 0.5rem; }
+
+        .book-meta {
+            display: flex; flex-wrap: wrap;
+            gap: 0.5rem; margin-top: 0.5rem;
+        }
+
+        .badge {
+            display: inline-block; padding: 0.25rem 0.5rem;
+            border-radius: 0.25rem; font-size: 0.75rem; font-weight: 500;
+        }
+
+        .badge-status { background: #c6f6d5; color: #22543d; }
+        .badge-category { background: #bee3f8; color: #2c5282; }
+        .badge-date { background: #feebc8; color: #7c2d12; }
+        .badge-sans-fiche { background: #e2e8f0; color: #4a5568; }
+
+        .book-card.sans-fiche { opacity: 0.6; background: #f7fafc; }
+
+        .book-content {
+            padding: 0 1rem 1rem 1rem;
+            border-top: 1px solid #e2e8f0;
+            margin-top: 1rem;
+            display: none;
+        }
+
+        .book-card.expanded .book-content { display: block; }
+
+        .book-resume {
+            background: #fffbeb;
+            border-left: 4px solid #f59e0b;
+            padding: 1rem;
+            margin-bottom: 1.5rem;
+            border-radius: 0.5rem;
+        }
+
+        .book-resume h3 {
+            color: #92400e;
+            font-size: 0.9rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .book-resume p {
+            color: #78350f;
+            line-height: 1.6;
+        }
+
+        .content-section { margin-bottom: 1.5rem; }
+        .content-section h3 { font-size: 1rem; font-weight: 600; color: #2d3748; margin-bottom: 0.5rem; }
+        .content-section p { color: #4a5568; line-height: 1.6; white-space: pre-wrap; }
+
+
+        .quote {
+            padding-left: 0;
+            margin: 1rem 0;
+            text-align: justify;
+            text-justify: inter-word;
+            -webkit-hyphens: auto;
+            hyphens: auto;
+        }
+
+        .quote p {
+            text-indent: 1.5em;
+            margin: 0;
+            text-align: justify;
+            text-justify: inter-word;
+        }
+
+        .quote p:first-child {
+            text-indent: 1.5em;
+        }
+
+        .loading, .error {
+            text-align: center; padding: 3rem 1rem; color: #718096;
+        }
+        .error { color: #e53e3e; }
+
+        .expand-icon { float: right; color: #a0aec0; font-size: 1.2rem; transition: transform 0.3s; }
+        .book-card.expanded .expand-icon { transform: rotate(180deg); }
+
+        .spinner {
+            border: 3px solid #e2e8f0; border-top: 3px solid #4299e1;
+            border-radius: 50%; width: 40px; height: 40px;
+            animation: spin 1s linear infinite; margin: 0 auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <script src="data/books.js"></script>
+
+    <header id="header">
+        <div class="header-top">
+            <h1>📚 Mes Fiches de Lecture</h1>
+            <button class="toggle-header" onclick="toggleHeader()" title="Réduire/Agrandir">▲</button>
+        </div>
+        
+        <div class="header-content">
+            <div class="search-box">
+                <input type="text" class="search-input" id="searchInput" placeholder="🔍 Rechercher par titre, auteur ou catégorie..." oninput="handleSearch()">
+            </div>
+
+            <div class="controls">
+                <button class="btn" onclick="sortBooks(event, 'alpha')">A-Z Auteurs</button>
+                <button class="btn" onclick="sortBooks(event, 'date')">Date récente</button>
+                <button class="btn active" onclick="sortBooks(event, 'random')">Aléatoire</button>
+            </div>
+            <div class="filter-controls">
+                <button class="btn active" onclick="filterBooks(event, 'lu')">📖 Lus</button>
+                <button class="btn" onclick="filterBooks(event, 'alire')">📚 À lire</button>
+            </div>
+            <div class="status-bar" id="statusBar">Chargement en cours...</div>
+        </div>
+    </header>
+
+    <main>
+        <div class="book-list" id="bookList">
+            <div class="loading">
+                <div class="spinner"></div>
+                <p style="margin-top: 1rem;">Chargement des fiches de lecture...</p>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        let books = [];
+        let currentSort = 'random';
+        let currentFilter = 'lu';
+        let searchQuery = '';
+
+        function init() {
+            if (typeof notionData !== 'undefined') {
+                try {
+                    books = parseNotionData(notionData);
+                    updateStatusBar(`${books.length} fiches de lecture chargées`);
+                    applyFiltersAndSort();
+                } catch (error) {
+                    showError('Erreur lors du traitement des données : ' + error.message);
+                }
+            } else {
+                setTimeout(() => {
+                    if (typeof notionData !== 'undefined') {
+                        try {
+                            books = parseNotionData(notionData);
+                            updateStatusBar(`${books.length} fiches de lecture chargées`);
+                            applyFiltersAndSort();
+                        } catch (error) {
+                            showError('Erreur lors du traitement des données : ' + error.message);
+                        }
+                    } else {
+                        showError('Impossible de charger les données. Vérifiez que le fichier data/books.js existe.');
+                    }
+                }, 500);
+            }
+        }
+
+        function parseNotionData(data) {
+            const results = data.results || data;
+            return results.map(page => {
+                const props = page.properties || {};
+                return {
+                    id: page.id,
+                    title: extractText(props.titre || props.Titre || props.Title || props.Name),
+                    author: extractAuthor(props),
+                    status: extractText(props.Statut || props.Status),
+                    category: extractText(props.Catégorie || props.Category),
+                    date: extractDate(props['Date Lecture'] || props['Date de Lecture'] || props.Date),
+                    cover: extractCover(page, props.Couverture || props.Cover),
+                    resume: extractText(props.Résumé || props.Resume),
+                    content: extractContent(page),
+                    sansFiche: props['Lu sans Fiche']?.checkbox || false,
+                    createdTime: page.created_time,
+                    lastEditedTime: page.last_edited_time
+                };
+            }).filter(book => book.title);
+        }
+
+        function extractAuthor(props) {
+            const auteurTexte = props['Auteur texte'];
+            if (auteurTexte && auteurTexte.formula && auteurTexte.formula.string) {
+                return auteurTexte.formula.string;
+            }
+            return extractText(props['Autheur.rice'] || props.Author || props.Auteur);
+        }
+
+        function extractText(prop) {
+            if (!prop) return '';
+            if (prop.title) return prop.title.map(t => t.plain_text).join('');
+            if (prop.rich_text) return prop.rich_text.map(t => t.plain_text).join('');
+            if (prop.select) return prop.select.name;
+            if (prop.multi_select) return prop.multi_select.map(s => s.name).join(', ');
+            return typeof prop === 'string' ? prop : '';
+        }
+
+        function extractDate(prop) {
+            if (!prop) return '';
+            if (prop.date) return prop.date.start;
+            return '';
+        }
+
+        function extractCover(page, coverProp) {
+            if (page.cover) {
+                if (page.cover.type === 'external' && page.cover.external) return page.cover.external.url;
+                if (page.cover.type === 'file' && page.cover.file) return page.cover.file.url;
+            }
+            if (coverProp) {
+                if (coverProp.files && coverProp.files.length > 0) {
+                    const file = coverProp.files[0];
+                    if (file.external) return file.external.url;
+                    if (file.file) return file.file.url;
+                    if (file.url) return file.url;
+                }
+                if (coverProp.url) return coverProp.url;
+            }
+            return '';
+        }
+
+        function extractContent(page) {
+            const blocks = page.children || [];
+            const sections = [];
+            blocks.forEach(block => {
+                if (block.type === 'image') return;
+                if (block.type.startsWith('heading_')) {
+                    const title = extractBlockText(block);
+                    if (title) sections.push({ title, content: '', isQuote: false });
+                } else if (block.type === 'paragraph') {
+                    const textData = extractBlockTextWithFormat(block);
+                    if (textData.text) {
+                        if (textData.isBold) {
+                            sections.push({ title: textData.text, content: '', isQuote: false });
+                        } else if (sections.length > 0) {
+                            sections[sections.length - 1].content += textData.text + '\n\n';
+                        } else {
+                            sections.push({ title: 'Contenu', content: textData.text + '\n\n', isQuote: false });
+                        }
+                    }
+                } else if (block.type === 'quote') {
+                    const text = extractBlockText(block);
+                    if (text) {
+                        if (sections.length > 0) {
+                            sections[sections.length - 1].content += `[QUOTE]${text}[/QUOTE]\n\n`;
+                        } else {
+                            sections.push({ title: 'Contenu', content: `[QUOTE]${text}[/QUOTE]\n\n`, isQuote: false });
+                        }
+                    }
+                } else if (block.type.includes('list_item')) {
+                    const text = extractBlockText(block);
+                    if (text) {
+                        if (sections.length > 0) {
+                            sections[sections.length - 1].content += '• ' + text + '\n';
+                        } else {
+                            sections.push({ title: 'Contenu', content: '• ' + text + '\n', isQuote: false });
+                        }
+                    }
+                }
+            });
+            return sections;
+        }
+
+        function extractBlockTextWithFormat(block) {
+            const textArray = block[block.type]?.rich_text || [];
+            if (textArray.length === 0) return { text: '', isBold: false };
+            const text = textArray.map(t => t.plain_text).join('');
+            const isBold = textArray.every(t => t.annotations?.bold === true);
+            return { text, isBold };
+        }
+
+        function extractBlockText(block) {
+            const textArray = block[block.type]?.rich_text || block[block.type]?.text || [];
+            return textArray.map(t => t.plain_text).join('');
+        }
+
+        function handleSearch() {
+            searchQuery = document.getElementById('searchInput').value.toLowerCase();
+            applyFiltersAndSort();
+        }
+
+        function sortBooks(event, type) {
+            currentSort = type;
+            if (event) {
+                document.querySelectorAll('.controls .btn').forEach(btn => btn.classList.remove('active'));
+                event.target.classList.add('active');
+            }
+            applyFiltersAndSort();
+        }
+
+        function filterBooks(event, filter) {
+            currentFilter = filter;
+            if (event) {
+                document.querySelectorAll('.filter-controls .btn').forEach(btn => btn.classList.remove('active'));
+                event.target.classList.add('active');
+            }
+            applyFiltersAndSort();
+        }
+
+        function applyFiltersAndSort() {
+            let filteredBooks = books.filter(book => {
+                // Filtre par statut
+                let statusMatch = false;
+                if (currentFilter === 'lu') statusMatch = book.status === 'Lu';
+                else if (currentFilter === 'alire') statusMatch = book.status === 'A lire' || book.status === 'A Lire';
+                else statusMatch = true;
+
+                if (!statusMatch) return false;
+
+                // Filtre par recherche
+                if (searchQuery) {
+                    const titleMatch = (book.title || '').toLowerCase().includes(searchQuery);
+                    const authorMatch = (book.author || '').toLowerCase().includes(searchQuery);
+                    const categoryMatch = (book.category || '').toLowerCase().includes(searchQuery);
+                    return titleMatch || authorMatch || categoryMatch;
+                }
+
+                return true;
+            });
+
+            switch(currentSort) {
+                case 'alpha':
+                    filteredBooks.sort((a, b) => (a.author || '').localeCompare(b.author || ''));
+                    break;
+                case 'date':
+                    if (currentFilter === 'alire') {
+                        // Pour "A lire", trier par dernière date de modification (décroissante)
+                        filteredBooks.sort((a, b) => {
+                            const dateA = a.lastEditedTime ? new Date(a.lastEditedTime) : new Date(0);
+                            const dateB = b.lastEditedTime ? new Date(b.lastEditedTime) : new Date(0);
+                            return dateB - dateA;
+                        });
+                    } else {
+                        // Pour "Lu", trier par date de lecture (décroissante)
+                        filteredBooks.sort((a, b) => {
+                            const dateA = a.date ? new Date(a.date) : new Date(0);
+                            const dateB = b.date ? new Date(b.date) : new Date(0);
+                            return dateB - dateA;
+                        });
+                    }
+                    break;
+                case 'random':
+                    filteredBooks.sort(() => Math.random() - 0.5);
+                    break;
+            }
+
+            displayBooks(filteredBooks);
+            const searchText = searchQuery ? ` (recherche: "${searchQuery}")` : '';
+            updateStatusBar(`${filteredBooks.length} livres ${currentFilter === 'lu' ? 'lus' : 'à lire'}${searchText}`);
+        }
+
+        function formatContentWithQuotes(content) {
+            // Remplacer les balises [QUOTE] par du HTML avec indentation de première ligne
+            return content.replace(/\[QUOTE\](.*?)\[\/QUOTE\]/gs, (match, quote) => {
+                // Séparer en paragraphes si besoin
+                const paragraphs = quote.trim().split('\n\n');
+                const formattedParagraphs = paragraphs.map(p => 
+                    `<p>${escapeHtml(p.trim())}</p>`
+                ).join('');
+                return `<div class="quote">${formattedParagraphs}</div>`;
+            });
+        }
+
+        function displayBooks(booksToDisplay) {
+            const container = document.getElementById('bookList');
+            if (booksToDisplay.length === 0) {
+                container.innerHTML = `
+                    <div class="error">
+                        <h2>Aucune fiche trouvée</h2>
+                        <p>${searchQuery ? 'Aucun résultat pour cette recherche.' : 'Vérifiez que le fichier books.js contient des données.'}</p>
+                    </div>`;
+                return;
+            }
+
+            container.innerHTML = booksToDisplay.map((book, index) => `
+                <div class="book-card ${book.sansFiche ? 'sans-fiche' : ''}" onclick="toggleCard(${index})">
+                    <div class="book-header">
+                        ${book.cover ? `<img src="${book.cover}" alt="${escapeHtml(book.title)}" class="book-cover" onerror="this.style.display='none';">` : '<div class="book-cover"></div>'}
+                        <div class="book-info">
+                            <div class="book-title">
+                                ${escapeHtml(book.title) || 'Sans titre'}
+                                <span class="expand-icon">▼</span>
+                            </div>
+                            <div class="book-author">${escapeHtml(book.author) || 'Auteur inconnu'}</div>
+                            <div class="book-meta">
+                                ${book.sansFiche ? '<span class="badge badge-sans-fiche">Sans fiche</span>' : ''}
+                                ${book.status ? `<span class="badge badge-status">${escapeHtml(book.status)}</span>` : ''}
+                                ${book.category ? `<span class="badge badge-category">${escapeHtml(book.category)}</span>` : ''}
+                                ${book.date ? `<span class="badge badge-date">${formatDate(book.date)}</span>` : ''}
+                            </div>
+                            <a href="https://www.notion.so/${book.id.replace(/-/g, '')}" target="_blank" class="btn-notion" onclick="event.stopPropagation()">
+                                🔗 Notion
+                            </a>
+                            ${book.status === 'Lu' && book.resume ? `
+                                <button class="btn-resume" onclick="toggleResume(event, ${index})">
+                                    📝 Résumé
+                                </button>
+                            ` : ''}
+                        </div>
+                    </div>
+                    <div class="book-content">
+                        ${book.status === 'Lu' && book.resume ? `
+                            <div id="resume-${index}" class="book-resume" style="display: none;">
+                                <h3>📝 Résumé</h3>
+                                <p>${escapeHtml(book.resume)}</p>
+                            </div>
+                        ` : ''}
+                        ${book.status === 'A lire' && book.resume || book.status === 'A Lire' && book.resume ? `
+                            <div class="book-resume">
+                                <h3>📝 Résumé</h3>
+                                <p>${escapeHtml(book.resume)}</p>
+                            </div>
+                        ` : ''}
+                        ${book.content?.length && !book.sansFiche ? book.content.map(section => `
+                            <div class="content-section">
+                                <h3>${escapeHtml(section.title)}</h3>
+                                <div>${formatContentWithQuotes(section.content.trim())}</div>
+                            </div>`).join('') : !book.sansFiche ? '<p style="padding: 1rem; color: #718096;">Aucun contenu disponible</p>' : ''}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function toggleCard(index) {
+            const cards = document.querySelectorAll('.book-card');
+            cards[index].classList.toggle('expanded');
+        }
+
+        function toggleResume(event, index) {
+            event.stopPropagation();
+            const cards = document.querySelectorAll('.book-card');
+            const card = cards[index];
+            const resumeDiv = document.getElementById(`resume-${index}`);
+            
+            if (resumeDiv) {
+                // Si la carte n'est pas étendue, l'étendre d'abord
+                if (!card.classList.contains('expanded')) {
+                    card.classList.add('expanded');
+                    resumeDiv.style.display = 'block';
+                } else {
+                    // Si la carte est déjà étendue, toggle le résumé
+                    resumeDiv.style.display = resumeDiv.style.display === 'none' ? 'block' : 'none';
+                }
+            }
+        }
+
+        function formatDate(dateStr) {
+            if (!dateStr) return '';
+            const date = new Date(dateStr);
+            return date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function updateStatusBar(message) {
+            document.getElementById('statusBar').textContent = message;
+        }
+
+        function showError(message) {
+            document.getElementById('bookList').innerHTML = `
+                <div class="error">
+                    <h2>⚠ Erreur</h2>
+                    <p>${message}</p>
+                    <p style="margin-top: 1rem; font-size: 0.9rem;">Vérifiez la console (F12) pour plus de détails.</p>
+                </div>`;
+            updateStatusBar('Erreur de chargement');
+        }
+
+        function toggleHeader() {
+            const header = document.getElementById('header');
+            header.classList.toggle('collapsed');
+        }
+
+        window.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
